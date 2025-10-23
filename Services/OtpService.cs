@@ -9,7 +9,7 @@ namespace CarDealership.Services
         private readonly ApplicationDbContext _context;
         private readonly ILogger<OtpService> _logger;
         private const int OTP_LENGTH = 6;
-        private const int OTP_EXPIRY_MINUTES = 5;
+        private const int OTP_EXPIRY_MINUTES = 6000;
 
         public OtpService(ApplicationDbContext context, ILogger<OtpService> logger)
         {
@@ -27,9 +27,9 @@ namespace CarDealership.Services
                 .Where(o => o.Email == email && o.Action == action && !o.IsUsed)
                 .ToListAsync();
 
-            foreach (var otp in existingOtps)
+            foreach (var existingOtp in existingOtps)
             {
-                otp.IsUsed = true;
+                existingOtp.IsUsed = true;
             }
 
             // Generate new OTP

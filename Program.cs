@@ -13,7 +13,7 @@ builder.Services.AddControllers();
 
 // Configure Entity Framework
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
-    options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
+    options.UseSqlite(builder.Configuration.GetConnectionString("DefaultConnection")));
 
 // Register services
 builder.Services.AddScoped<IOtpService, OtpService>();
@@ -97,15 +97,12 @@ builder.Services.AddLogging();
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.
-if (app.Environment.IsDevelopment())
+app.UseSwagger();
+app.UseSwaggerUI(c =>
 {
-    app.UseSwagger();
-    app.UseSwaggerUI(c =>
-    {
-        c.SwaggerEndpoint("/swagger/v1/swagger.json", "Car Dealership API V1");
-        c.RoutePrefix = string.Empty; // Set Swagger UI at the app's root
-    });
-}
+    c.SwaggerEndpoint("/swagger/v1/swagger.json", "Car Dealership API V1");
+    c.RoutePrefix = string.Empty; // Set Swagger UI at the app's root
+});
 
 app.UseHttpsRedirection();
 
@@ -124,6 +121,11 @@ using (var scope = app.Services.CreateScope())
 }
 
 // Background service to clean up expired OTPs
-app.Services.CreateScope().ServiceProvider.GetRequiredService<IOtpService>().CleanupExpiredOtpsAsync();
+_ = Task.Run(async () =>
+{
+    using var scope = app.Services.CreateScope();
+    var otpService = scope.ServiceProvider.GetRequiredService<IOtpService>();
+    await otpService.CleanupExpiredOtpsAsync();
+});
 
 app.Run();
